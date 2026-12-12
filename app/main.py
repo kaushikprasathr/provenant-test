@@ -1,0 +1,23 @@
+"""Tiny AI gateway: receives a prompt and forwards it to a provider."""
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from app.provider import ProviderStub
+from app.rules import check_prompt
+
+app = FastAPI()
+provider = ProviderStub()
+
+
+class PromptIn(BaseModel):
+    prompt: str
+
+
+@app.post("/prompt")
+def send_prompt(body: PromptIn):
+    rule_id = check_prompt(body.prompt)
+    if rule_id:
+        return JSONResponse(status_code=403, content={"decision": "deny", "rule_id": rule_id})
+    reply = provider.complete(body.prompt)
+    return {"decision": "allow", "reply": reply}
