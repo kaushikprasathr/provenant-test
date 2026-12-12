@@ -21,5 +21,18 @@ denies (403) before any provider call, or forwards it to the provider.
 - When you finish a feature, add or update `docs/features/<brief-file-name>.md`
   (what it does, rule IDs, files, tests, assumptions).
 
+## One file per feature (so parallel features don't conflict)
+Two people may run the factory on different briefs at the same time. Keep each
+feature in its own files:
+- A new rule is a new module `app/rules/<name>.py` with `RULE_ID`, `PRIORITY`,
+  `EXAMPLES` and `matches()`. Rules are discovered automatically: don't edit
+  `app/rules/__init__.py` or other rules' modules.
+- Feature tests go in a new file `tests/test_<brief-file-name>.py` (dashes become
+  underscores). Use `tests/helpers.py`; don't edit it or other features' test files.
+- Pick a `PRIORITY` not used by another rule (see `docs/knowledge/conventions.md`).
+- `tests/integration/` checks all rules together and picks up new rules
+  automatically. Only add a case there if the brief asks for cross-feature behavior.
+- If the brief truly needs a shared file changed, say so in the plan as an assumption.
+
 ## Commands
 - Tests: `uv run pytest -q` (install uv with `pip install uv` if missing).

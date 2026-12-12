@@ -1,7 +1,10 @@
 # Conventions
 
 - Rule IDs: `<category>.<name>`, e.g. `secret.aws_access_key`, `pii.phone_number`.
-- Priority: secrets before PII. Add new rules at the right priority, not just at the end.
+- Priority bands (lower runs first): secrets 100–199, PII 200–299. Leave gaps (e.g. 210, 220).
+  Priorities in use: 100 `secret.aws_access_key`, 200 `pii.phone_number`.
 - Test fixtures that look like secrets are built from parts (e.g. `"AKIA" + "..."`)
   so secret scanners don't flag the source.
 - Deny bodies contain exactly `decision` and `rule_id`. Nothing from the prompt.
+- New briefs: `briefs/YYYY-MM-DD-<short-name>.md`. The date plus a name avoids two
+  people picking the same number. (001–003 keep their old names.)

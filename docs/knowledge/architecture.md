@@ -1,8 +1,13 @@
 # Architecture
 
-- `app/main.py` — FastAPI app. `POST /prompt` calls `check_prompt` first; a rule hit
-  returns `403 {"decision": "deny", "rule_id": ...}` and the provider is never called.
-- `app/rules.py` — `check_prompt(prompt) -> rule_id | None`. Rules run in priority order;
-  the first hit wins. Returns the rule ID only, never the matched text.
-- `app/provider.py` — `ProviderStub`; counts `calls` so tests can prove zero calls on deny.
-- `tests/` — pytest with FastAPI `TestClient`. Compare `provider.calls` before/after.
+- `app/main.py`: FastAPI app. `POST /prompt` calls `check_prompt` first. A rule hit
+  returns `403 {"decision": "deny", "rule_id": ...}`, and the provider is never called.
+- `app/rules/`: one module per rule. `app/rules/__init__.py` discovers them and sorts
+  them by `PRIORITY`. `check_prompt(prompt) -> rule_id | None` returns the first hit.
+  It returns the rule ID only, never the matched text.
+- `app/provider.py`: `ProviderStub`. It counts `calls`, so tests can prove zero calls on a deny.
+- `tests/helpers.py`: shared `client`, `SECRET`, `assert_denied`, `assert_allowed`.
+- `tests/test_<brief>.py`: feature tests, one file per brief.
+- `tests/integration/`: cross-feature tests over all rules (unique IDs and priorities,
+  every example denied without leaking, higher priority wins). New rules are included
+  automatically through their `EXAMPLES`.
