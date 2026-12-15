@@ -41,6 +41,9 @@ look like the start of an IBAN (order codes, room numbers, references) still pas
   - No spaces.
   - Groups of four characters separated by one single space, as printed on bank statements.
     The last group may have 1 to 4 characters.
+- More groups may follow an IBAN (for example a year or an amount: `BE68 5390 0754 7034 2026`).
+  A grouped candidate may therefore end at any group boundary: the prompt is denied if any
+  such candidate passes all the checks above.
 
 **Boundaries**
 - The IBAN must not be directly preceded or followed by an ASCII letter or digit.
@@ -57,6 +60,7 @@ look like the start of an IBAN (order codes, room numbers, references) still pas
 | `NL91ABNA0417164300` | Dutch IBAN, 18 characters |
 | `pay to DE89 3704 0044 0532 0130 00 today` | Groups of four with single spaces |
 | `GB82 WEST 1234 5698 7654 32` | Grouped, last group has 2 characters |
+| `BE68 5390 0754 7034 2026 rent` | Grouped IBAN followed by another group of four |
 | `iban:DE89370400440532013000.` | Touches punctuation |
 | `DE89370400440532013001 or DE89370400440532013000` | Second candidate is valid |
 
@@ -97,11 +101,11 @@ Unchanged, see `docs/knowledge/architecture.md`. The checksum is implemented in 
 ## Acceptance criteria
 - **AC-1**: Valid IBANs without spaces (`DE…`, `GB…`, `FR…`, `NL…` examples above) are each denied with 403 and `pii.iban`.
 - **AC-2**: Short codes that only look like the start of an IBAN (`Order AB12 shipped`, `Ref DE89 confirmed`, `Gate GB82 is open`) are allowed and reach the provider.
-- **AC-3**: Valid IBANs written in groups of four with single spaces, including a short last group, are denied with `pii.iban`.
+- **AC-3**: Valid IBANs written in groups of four with single spaces are denied with `pii.iban`, including one with a short last group and one followed by another group of four (`BE68 5390 0754 7034 2026 rent`).
 - **AC-4**: An IBAN that fails the checksum (`DE89370400440532013001`) is allowed.
 - **AC-5**: A denial makes zero provider calls, and its body contains exactly `decision` and `rule_id`, with no part of the IBAN.
 - **AC-6**: An IBAN touching punctuation is denied; one directly preceded by a letter or digit is allowed.
-- **AC-7**: IBANs with irregular grouping or more than one space between groups are allowed.
+- **AC-7**: IBANs with irregular grouping, more than one space between groups, or in lowercase are allowed.
 - **AC-8**: A prompt with a checksum-invalid IBAN followed by a valid one is denied with `pii.iban`.
 - **AC-9**: A prompt with an IBAN plus an AWS key, a phone number, an email address or a card number returns that other rule's ID.
 - **AC-10**: The rule checks a 1 MB prompt of letters, digits and spaces in under 2 seconds.
