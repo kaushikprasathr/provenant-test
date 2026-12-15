@@ -15,6 +15,10 @@ denies (403) before any provider call, or forwards it to the provider.
 ## Rules
 - Stay inside the brief's scope. List assumptions instead of guessing silently.
 - Keep all existing tests passing; never edit an existing test to make it pass.
+- Tests come first. The factory's tester writes the tests for a brief before the code;
+  the builder makes them pass and does not change `tests/`.
+- `hypothesis` (property-based tests: many generated inputs) and `pytest-cov` (coverage)
+  are available as dev dependencies.
 - Every acceptance criterion gets an automated test. In structured briefs the criteria
   are numbered (`AC-1`, `AC-2`...); name each test `test_acN_<what>` so criteria trace to tests.
 - Never log or return raw secrets or personal data.
