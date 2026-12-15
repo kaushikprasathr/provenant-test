@@ -15,7 +15,8 @@ denies (403) before any provider call, or forwards it to the provider.
 ## Rules
 - Stay inside the brief's scope. List assumptions instead of guessing silently.
 - Keep all existing tests passing; never edit an existing test to make it pass.
-- Every acceptance criterion gets an automated test.
+- Every acceptance criterion gets an automated test. In structured briefs the criteria
+  are numbered (`AC-1`, `AC-2`...); name each test `test_acN_<what>` so criteria trace to tests.
 - Never log or return raw secrets or personal data.
 - Don't commit, push, or change CI or `.github/`. The factory host does Git.
 - When you finish a feature, add or update `docs/features/<brief-file-name>.md`
