@@ -8,3 +8,6 @@
 - Deny bodies contain exactly `decision` and `rule_id`. Nothing from the prompt.
 - New briefs: `briefs/YYYY-MM-DD-<short-name>.md`. The date plus a name avoids two
   people picking the same number. (001–003 keep their old names.)
+- Briefs follow `briefs/TEMPLATE.md` (fields from Deb's briefing). Write them with the
+  `/new-brief` Claude Code skill. CI runs `scripts/check_briefs.py`: every section filled,
+  numbered acceptance criteria, `status: ready`, no open questions.
