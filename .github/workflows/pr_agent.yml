@@ -4,10 +4,21 @@ name: PR Agent
 on:
   pull_request:
     types: [opened, reopened, ready_for_review]
-  issue_comment:          # lets a person comment "/review" on a PR to run it again
+  issue_comment:
+    types: [created]      # lets a trusted person comment "/review" on a PR to run it again
 jobs:
   pr_agent_job:
-    if: ${{ github.event.sender.type != 'Bot' }}
+    # Runs on new PRs, or on a "/review" comment on a PR by the repo owner,
+    # a member or a collaborator. The repo is public, so other commenters
+    # must not be able to spend the API key.
+    if: >-
+      github.event.sender.type != 'Bot' && (
+        github.event_name == 'pull_request' || (
+          github.event.issue.pull_request &&
+          startsWith(github.event.comment.body, '/review') &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+        )
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
