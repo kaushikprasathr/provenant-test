@@ -32,8 +32,8 @@ feature in its own files:
 - A new rule is a new module `app/rules/<name>.py` with `RULE_ID`, `PRIORITY`,
   `EXAMPLES` and `matches()`. Rules are discovered automatically: don't edit
   `app/rules/__init__.py` or other rules' modules.
-- Feature tests go in a new file `tests/test_<brief-file-name>.py` (dashes become
-  underscores). Use `tests/helpers.py`; don't edit it or other features' test files.
+- Feature tests (written by the factory's tester) go in a new file
+  `tests/test_<brief-file-name>.py` (dashes become underscores). Use `tests/helpers.py`; don't edit it or other features' test files.
 - Pick a `PRIORITY` not used by another rule (see `docs/knowledge/conventions.md`).
 - `tests/integration/` checks all rules together and picks up new rules
   automatically. Only add a case there if the brief asks for cross-feature behavior.
