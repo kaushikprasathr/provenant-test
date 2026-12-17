@@ -73,6 +73,10 @@ and ask the founder to confirm it before you write.
 - Copy the structure of `briefs/TEMPLATE.md` exactly. Fill every section; for an
   unaffected section write `No change: <why>`. Remove all `{{...}}` placeholders.
 - Acceptance criteria as `- **AC-1**: ...`, one testable statement each.
+- `builds_on`: list only the features this one needs in order to work (it extends or calls
+  them), by their `docs/features` ID; write `none` if it works on its own. Do not list every
+  earlier feature. A feature still in an open PR counts: the factory will refuse to plan until it
+  is merged, so tell the founder.
 - `Assumptions`: every assumption, labelled. `Open questions`: must be `None.`
 - Run `uv run python scripts/check_briefs.py briefs/<file>` and fix every problem.
 - Show the founder the final brief and wait for their OK.
