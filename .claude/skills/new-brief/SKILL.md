@@ -26,6 +26,12 @@ Before asking anything, read, or have a sub-agent read and summarise:
 - All files in `briefs/`, and every open PR (briefs and factory code PRs are both work not yet
   on main): `gh pr list --state open --json number,title,author,files`. Tell the founder which
   open PRs exist and what they change, and do not reuse names, IDs, numbers or files they add.
+- If the idea may relate to an open PR, read that PR's feature doc without merging it:
+  `git fetch origin <branch>` then `git show origin/<branch>:docs/features/<file>.md`
+  (if it has no feature doc, read `gh pr diff <number>`). This changes nothing locally.
+  Decide with the founder whether the idea needs that feature in order to work. If it does,
+  put it in `builds_on` and tell the founder: the brief can be merged now, but the factory
+  will not plan it until that PR is merged.
 - For a new rule: the rule IDs and `PRIORITY` values in `app/rules/`.
 Note anything the idea overlaps with or conflicts with. Never ask the founder for a fact
 you can look up.
