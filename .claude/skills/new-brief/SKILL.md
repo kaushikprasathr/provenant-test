@@ -23,8 +23,9 @@ The idea: $ARGUMENTS
 ## 2. Learn the context (facts are your job, not the founder's)
 Before asking anything, read, or have a sub-agent read and summarise:
 - `AGENTS.md`, everything in `docs/knowledge/`, `docs/decisions/`, `docs/features/`.
-- All files in `briefs/`, and open brief PRs: `gh pr list --state open --search "briefs in:path"`
-  (fall back to `gh pr list --state open` and look at titles).
+- All files in `briefs/`, and every open PR (briefs and factory code PRs are both work not yet
+  on main): `gh pr list --state open --json number,title,author,files`. Tell the founder which
+  open PRs exist and what they change, and do not reuse names, IDs, numbers or files they add.
 - For a new rule: the rule IDs and `PRIORITY` values in `app/rules/`.
 Note anything the idea overlaps with or conflicts with. Never ask the founder for a fact
 you can look up.
