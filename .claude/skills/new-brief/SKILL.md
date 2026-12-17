@@ -23,8 +23,9 @@ The idea: $ARGUMENTS
 ## 2. Learn the context (facts are your job, not the founder's)
 Before asking anything, read, or have a sub-agent read and summarise:
 - `AGENTS.md`, everything in `docs/knowledge/`, `docs/decisions/`, `docs/features/`.
-- All files in `briefs/`, and open brief PRs: `gh pr list --state open --search "briefs in:path"`
-  (fall back to `gh pr list --state open` and look at titles).
+- All files in `briefs/`, and every open PR (briefs and factory code PRs are both work not yet
+  on main): `gh pr list --state open --json number,title,author,files`. Tell the founder which
+  open PRs exist and what they change, and do not reuse names, IDs, numbers or files they add.
 - For a new rule: the rule IDs and `PRIORITY` values in `app/rules/`.
 Note anything the idea overlaps with or conflicts with. Never ask the founder for a fact
 you can look up.
@@ -72,6 +73,10 @@ and ask the founder to confirm it before you write.
 - Copy the structure of `briefs/TEMPLATE.md` exactly. Fill every section; for an
   unaffected section write `No change: <why>`. Remove all `{{...}}` placeholders.
 - Acceptance criteria as `- **AC-1**: ...`, one testable statement each.
+- `builds_on`: list only the features this one needs in order to work (it extends or calls
+  them), by their `docs/features` ID; write `none` if it works on its own. Do not list every
+  earlier feature. A feature still in an open PR counts: the factory will refuse to plan until it
+  is merged, so tell the founder.
 - `Assumptions`: every assumption, labelled. `Open questions`: must be `None.`
 - Run `uv run python scripts/check_briefs.py briefs/<file>` and fix every problem.
 - Show the founder the final brief and wait for their OK.

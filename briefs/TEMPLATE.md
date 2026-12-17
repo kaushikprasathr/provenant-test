@@ -4,7 +4,7 @@ title: {{one line}}
 version: 1
 status: ready
 author: {{GitHub login of the founder}}
-builds_on: [{{docs/features files this extends, or none}}]
+builds_on: [{{only features this one needs in order to work (their docs/features IDs), or none}}]
 modules: [{{policy | ledger | identity | tenancy | inventory | audit | settings | api | observability}}]
 ---
 
