@@ -5,15 +5,28 @@ rules:
     languages: [python]
     severity: ERROR
     message: >-
-      The provider is called without checking the prompt first. Call check_prompt before provider.complete
-      (docs/decisions/0001).
+      The provider is called without checking the prompt first. Call check_prompt on the same text and return if it
+      finds something, before provider.complete (docs/decisions/0001).
     patterns:
-      - pattern: $P.complete(...)
+      - pattern-either:
+          - pattern: $P.complete($TEXT, ...)
+          - pattern: run_in_threadpool($P.complete, $TEXT, ...)
+          - pattern: asyncio.to_thread($P.complete, $TEXT, ...)
       - pattern-inside: |
           @$R.$M(...)
           def $F(...): ...
+      # Allowed only after a check of the same text that returns when it finds something.
       - pattern-not-inside: |
-          <... check_prompt(...) ...>
+          if <... check_prompt($TEXT) ...>:
+              ...
+              return ...
+          ...
+      - pattern-not-inside: |
+          $ID = check_prompt($TEXT)
+          ...
+          if <... $ID ...>:
+              ...
+              return ...
           ...
   - id: caller-input-to-risky-place
     languages: [python]
@@ -24,9 +37,19 @@ rules:
     mode: taint
     pattern-sources:
       - patterns:
-          - pattern-inside: |
-              @$R.$M(...)
-              def $F(..., $B: $T, ...): ...
+          - pattern-either:
+              - pattern-inside: |
+                  @$R.$M(...)
+                  def $F(..., $B: $T, ...): ...
+              - pattern-inside: |
+                  @$R.$M(...)
+                  def $F(..., $B: $T = $D, ...): ...
+              - pattern-inside: |
+                  @$R.$M(...)
+                  def $F(..., $B, ...): ...
+              - pattern-inside: |
+                  @$R.$M(...)
+                  def $F(..., $B = $D, ...): ...
           - pattern: $B
     pattern-sanitizers:
       - pattern: check_prompt(...)  # returns a rule ID, never the text
@@ -37,11 +60,23 @@ rules:
           - pattern: $LOG.$L(...)
           - metavariable-regex:
               metavariable: $LOG
-              regex: (?i).*log.*
+              regex: (?i)(.*[._])?(log|logger|logging)$
       - pattern: print(...)
       - pattern: open(...)
       - pattern: pathlib.Path(...)
+      - pattern: $P.joinpath(...)
+      - pattern: os.path.join(...)
+      - pattern: fastapi.responses.FileResponse(...)
       - patterns:
-          - pattern: httpx.$H($URL, ...)
+          - pattern: $DIR / $NAME
+          - metavariable-regex:
+              metavariable: $DIR
+              regex: (?i).*(dir|path|root|base).*
+      - patterns:
+          - pattern-either:
+              - pattern: httpx.$H($URL, ...)
+              - pattern: httpx.request($METHOD, $URL, ...)
+              - pattern: httpx.stream($METHOD, $URL, ...)
+              - pattern: httpx.$H(..., url=$URL, ...)
           - focus-metavariable: $URL
       - pattern: fastapi.responses.HTMLResponse(...)

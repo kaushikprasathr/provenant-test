@@ -17,7 +17,8 @@ SEMGREP = ["uv", "tool", "run", "--quiet", "--from", "semgrep==1.190.0", "semgre
 RULES = "semgrep/gateway.yml"  # our own rules; their examples are in semgrep/gateway.py
 STEPS = [
     ("Our rules' own tests", ["scan", "--test", "--config", RULES, "semgrep/gateway.py"]),
-    ("Scan", ["scan", "--error", "--quiet", "--config", RULES, "--config", "p/python", "app", "scripts"]),
+    ("Scan", ["scan", "--error", "--strict", "--disable-nosem", "--quiet",
+              "--config", RULES, "--config", "p/python", "app", "scripts"]),
 ]
 
 

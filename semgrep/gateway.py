@@ -3,11 +3,13 @@
 `ruleid` marks a line the rule must flag; `ok` marks a line it must leave alone.
 """
 import logging
+import os
 from pathlib import Path
 
 import httpx
 from fastapi import APIRouter
-from fastapi.responses import HTMLResponse
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
 from app.provider import ProviderStub
@@ -16,10 +18,13 @@ from app.rules import check_prompt
 router = APIRouter()
 logger = logging.getLogger(__name__)
 provider = ProviderStub()
+PACKS_DIR = Path("packs")
+catalog = {"base": "packs/base.json"}
 
 
 class In(BaseModel):
     text: str
+    system: str = ""
 
 
 @router.post("/a")
@@ -87,3 +92,104 @@ def fixed_url(body: In):
 def html_from_caller(body: In):
     # ruleid: caller-input-to-risky-place
     return HTMLResponse(f"<p>{body.text}</p>")
+
+
+@router.post("/k")
+def result_ignored(body: In):
+    check_prompt(body.text)
+    # ruleid: provider-before-check
+    return provider.complete(body.text)
+
+
+@router.post("/l")
+def other_value_checked(body: In):
+    if check_prompt(body.system):
+        return "denied"
+    # ruleid: provider-before-check
+    return provider.complete(body.text)
+
+
+@router.post("/m")
+async def unchecked_in_thread(body: In):
+    # ruleid: provider-before-check
+    return await run_in_threadpool(provider.complete, body.text)
+
+
+@router.post("/n")
+def checked_with_a_name(body: In):
+    rule_id = check_prompt(body.text)
+    if rule_id:
+        return {"rule_id": rule_id}
+    # ok: provider-before-check
+    reply = provider.complete(body.text)
+    return reply
+
+
+@router.post("/o")
+def checked_against_none(body: In):
+    if (rule_id := check_prompt(body.text)) is not None:
+        return {"rule_id": rule_id}
+    # ok: provider-before-check
+    return provider.complete(body.text)
+
+
+@router.post("/p")
+def noticed_but_not_blocked(body: In):
+    if check_prompt(body.text):
+        logger.info("found something")
+    # ruleid: provider-before-check
+    return provider.complete(body.text)
+
+
+@router.post("/q")
+def path_joined_with_slash(body: In):
+    # ruleid: caller-input-to-risky-place
+    return (PACKS_DIR / body.text).read_text()
+
+
+@router.post("/r")
+def path_joined(body: In):
+    # ruleid: caller-input-to-risky-place
+    return PACKS_DIR.joinpath(body.text).read_text()
+
+
+@router.post("/s")
+def path_joined_with_os(body: In):
+    # ruleid: caller-input-to-risky-place
+    return os.path.join("packs", body.text)
+
+
+@router.post("/t")
+def file_from_caller(body: In):
+    # ruleid: caller-input-to-risky-place
+    return FileResponse(body.text)
+
+
+@router.post("/u")
+def url_as_second_argument(body: In):
+    # ruleid: caller-input-to-risky-place
+    return httpx.request("GET", body.text, timeout=5).text
+
+
+@router.post("/v")
+def url_by_name(body: In):
+    # ruleid: caller-input-to-risky-place
+    return httpx.get(timeout=5, url=body.text).text
+
+
+@router.get("/w")
+def no_type_hint(q):
+    # ruleid: caller-input-to-risky-place
+    logger.warning(q)
+
+
+@router.get("/x")
+def with_default(q: str = ""):
+    # ruleid: caller-input-to-risky-place
+    logger.warning(q)
+
+
+@router.post("/y")
+def chosen_from_a_list(body: In):
+    # ok: caller-input-to-risky-place
+    return catalog.get(body.text)
