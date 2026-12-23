@@ -41,3 +41,5 @@ feature in its own files:
 
 ## Commands
 - Tests: `uv run pytest -q` (install uv with `pip install uv` if missing).
+- Code check: `uv run ruff check .` must pass; CI runs it on every PR. Fix what it finds. Don't silence it
+  with `# noqa` or by changing its settings unless the finding is wrong; then say why in the PR or your reply.
