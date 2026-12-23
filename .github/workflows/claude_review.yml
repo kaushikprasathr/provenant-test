@@ -14,10 +14,6 @@ on:
     types: [opened, reopened, ready_for_review]
   issue_comment:
     types: [created]      # a trusted person comments "/claude-review" on a PR to run it again
-concurrency:
-  # One review per PR at a time; a new trigger replaces a running one.
-  group: claude-review-${{ github.event.pull_request.number || github.event.issue.number }}
-  cancel-in-progress: true
 jobs:
   claude_review:
     # New PRs from this repo (fork PRs get no secrets), or "/claude-review" from the owner,
@@ -33,6 +29,10 @@ jobs:
       )
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      # On the job, not the workflow, so an ordinary PR comment (job skipped) can't cancel a review.
+      group: claude-review-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: true
     permissions:
       contents: read        # read-only: the reviewer can never push
       issues: write
@@ -40,10 +40,22 @@ jobs:
     env:
       CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"   # keep secrets out of the commands Claude runs
     steps:
+      - name: Refuse fork PRs
+        # pull_request runs already skip forks in `if`; this covers "/claude-review" comments,
+        # so fork code is never checked out in a job that holds the seat token.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: |
+          if [ "$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json isCrossRepository -q .isCrossRepository)" != "false" ]; then
+            echo "::error::Fork PRs are not reviewed (the job holds the seat token)."; exit 1
+          fi
+      - name: Install the sandbox Claude needs for secret scrubbing
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap socat
       - uses: actions/checkout@v4
         with:
           # The PR's own code, so the reviewer can read files the diff does not show.
-          # (The action itself skips fork PRs, so this is always a branch of this repo.)
+          # (Fork PRs were refused above, so this is always a branch of this repo.)
           ref: ${{ github.event_name == 'issue_comment' && format('refs/pull/{0}/head', github.event.issue.number) || github.event.pull_request.head.sha }}
           fetch-depth: 1
           persist-credentials: false
