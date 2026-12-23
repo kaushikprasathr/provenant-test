@@ -9,7 +9,18 @@ dev = [
     "hypothesis>=6.174.1",
     "pytest>=8",
     "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+[tool.ruff.lint]
+# F, E, W: likely mistakes. I: import order. B: common bug patterns. UP: outdated syntax.
+# S: unsafe code. BLE: catching every exception. T20: print (could leak a prompt).
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "T20"]
+ignore = ["E501"]  # line length is a formatting choice, not a mistake
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]    # pytest uses assert
+"scripts/**" = ["T201"]  # command-line scripts print
