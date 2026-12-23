@@ -46,5 +46,5 @@ feature in its own files:
   The tester runs it on its own test files and fixes findings before handing over. The builder doesn't edit
   `tests/`: if a finding is there, report it.
 - Type check: `uv run mypy` must pass; CI runs it on every PR. It checks `app/` and `scripts/`. Give new functions
-  type hints. Fix an error in the code; don't hide it with `# type: ignore`, `Any` or `cast` unless mypy is wrong,
-  and then say why in the PR or your reply.
+  type hints. Fix an error in the code; don't hide it with `# type: ignore`, `Any`, `cast` or by changing mypy's
+  settings unless mypy is wrong, and then say why in the PR or your reply.
