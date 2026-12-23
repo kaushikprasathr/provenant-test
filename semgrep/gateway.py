@@ -2,12 +2,13 @@
 
 `ruleid` marks a line the rule must flag; `ok` marks a line it must leave alone.
 """
+import asyncio
 import logging
 import os
 from pathlib import Path
 
 import httpx
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
@@ -25,6 +26,7 @@ catalog = {"base": "packs/base.json"}
 class In(BaseModel):
     text: str
     system: str = ""
+    strict: bool = True
 
 
 @router.post("/a")
@@ -193,3 +195,131 @@ def with_default(q: str = ""):
 def chosen_from_a_list(body: In):
     # ok: caller-input-to-risky-place
     return catalog.get(body.text)
+
+
+@router.post("/z")
+def check_is_backwards(body: In):
+    if check_prompt(body.text) is None:
+        return "allowed"
+    # ruleid: provider-before-check
+    return provider.complete(body.text)
+
+
+@router.post("/z")
+def check_is_negated(body: In):
+    if not check_prompt(body.text):
+        return "allowed"
+    # ruleid: provider-before-check
+    return provider.complete(body.text)
+
+
+@router.post("/z")
+def caller_can_switch_it_off(body: In):
+    if check_prompt(body.text) and body.strict:
+        return "denied"
+    # ruleid: provider-before-check
+    return provider.complete(body.text)
+
+
+@router.post("/z")
+def called_when_denied(body: In):
+    if check_prompt(body.text):
+        # ruleid: provider-in-deny-branch
+        return provider.complete(body.text)
+    return "ok"
+
+
+@router.post("/z")
+def called_when_denied_by_name(body: In):
+    rule_id = check_prompt(body.text)
+    if rule_id:
+        # ruleid: provider-in-deny-branch
+        reply = provider.complete(body.text)
+        return reply
+    return "ok"
+
+
+@router.post("/z")
+def called_in_else(body: In):
+    if check_prompt(body.text):
+        return "denied"
+    else:
+        # ok: provider-before-check, provider-in-deny-branch
+        return provider.complete(body.text)
+
+
+@router.post("/z")
+def walrus_check(body: In):
+    if rule_id := check_prompt(body.text):
+        return rule_id
+    # ok: provider-before-check
+    return provider.complete(body.text)
+
+
+@router.post("/z")
+def name_is_not_none(body: In):
+    rule_id = check_prompt(body.text)
+    if rule_id is not None:
+        return rule_id
+    # ok: provider-before-check
+    return provider.complete(body.text)
+
+
+@router.post("/z")
+async def unchecked_to_thread(body: In):
+    # ruleid: provider-before-check
+    return await asyncio.to_thread(provider.complete, body.text)
+
+
+@router.post("/z")
+def prints(body: In):
+    # ruleid: caller-input-to-risky-place
+    print(body.text)
+
+
+@router.post("/z")
+def opens(body: In):
+    # ruleid: caller-input-to-risky-place
+    return open(body.text).read()
+
+
+@router.post("/z")
+def streams(body: In):
+    # ruleid: caller-input-to-risky-place
+    return httpx.stream("GET", body.text, timeout=5)
+
+
+@router.post("/z")
+def logs_direct(body: In):
+    # ruleid: caller-input-to-risky-place
+    logging.warning(body.text)
+
+
+@router.post("/z")
+def logs_get_logger(body: In):
+    # ruleid: caller-input-to-risky-place
+    logging.getLogger("app").info(body.text)
+
+
+@router.post("/z")
+def html_response(body: In):
+    # ruleid: caller-input-to-risky-place
+    return Response(content=body.text, media_type="text/html")
+
+
+@router.get("/z")
+def untyped_default(q=""):
+    # ruleid: caller-input-to-risky-place
+    logger.warning(q)
+
+
+@router.get("/z", response_class=HTMLResponse)
+def html_by_decorator(q: str):
+    # ruleid: caller-input-to-risky-place
+    return f"<p>{q}</p>"
+
+
+@router.get("/z", response_class=HTMLResponse)
+def fixed_html_by_decorator(q: str):
+    # ok: caller-input-to-risky-place
+    return "<p>hello</p>"

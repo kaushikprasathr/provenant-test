@@ -49,5 +49,6 @@ feature in its own files:
   type hints. Fix an error in the code; don't hide it with `# type: ignore`, `Any`, `cast` or by changing mypy's
   settings unless mypy is wrong, and then say why in the PR or your reply.
 - Security check: `uv run python scripts/security_check.py` must pass; CI runs it on every PR. It runs Semgrep with
-  public Python rules and our own rules in `semgrep/`. Fix what it finds in the code. Never use `# nosemgrep`, and
-  don't change `semgrep/` or the script, unless the brief asks for it. If a finding is wrong, say why in your reply.
+  public Python rules and our own rules in `semgrep/`. Fix what it finds in the code. Never use `# nosemgrep`
+  or `.semgrepignore`, and don't change `semgrep/` or the script, unless the brief asks for it. If a finding is
+  wrong, say why in your reply.

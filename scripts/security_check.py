@@ -23,6 +23,11 @@ STEPS = [
 
 
 def main() -> int:
+    ignore_files = [*ROOT.glob(".semgrepignore"), *ROOT.glob("app/**/.semgrepignore"),
+                    *ROOT.glob("scripts/**/.semgrepignore")]
+    if ignore_files:
+        print(f"Remove {', '.join(str(p.relative_to(ROOT)) for p in ignore_files)}: it hides files from this check.")
+        return 1
     for name, args in STEPS:
         run = subprocess.run([*SEMGREP, *args, "--metrics=off"], cwd=ROOT, capture_output=True, text=True)
         if run.returncode != 0:
