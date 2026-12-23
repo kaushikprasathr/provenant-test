@@ -1,7 +1,10 @@
 """Tiny AI gateway: receives a prompt and forwards it to a provider."""
+import re
+from typing import Annotated
+
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import AfterValidator, BaseModel
 
 from app.errors import register_error_handlers
 from app.provider import ProviderStub
@@ -12,8 +15,18 @@ register_error_handlers(app)
 provider = ProviderStub()
 
 
+_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def _reject_surrogates(value: str) -> str:
+    # A lone surrogate is not valid text. The message is constant: never include the prompt.
+    if _SURROGATE.search(value):
+        raise ValueError("invalid prompt")
+    return value
+
+
 class PromptIn(BaseModel):
-    prompt: str
+    prompt: Annotated[str, AfterValidator(_reject_surrogates)]
 
 
 @app.post("/prompt")
