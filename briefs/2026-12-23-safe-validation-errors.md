@@ -95,7 +95,7 @@ library.
 - **AC-5**: Broken JSON and an empty body each return 422 with exactly the fixed body.
 - **AC-6**: `{"prompt": NaN}` and a wrong-type `prompt` containing a lone surrogate each return 422 with exactly the fixed body, not a 500. So does a body that is not valid UTF-8 sent as `text/plain`, as form data (`application/x-www-form-urlencoded`) or with no content type.
 - **AC-7**: For every malformed request in AC-1 to AC-6, the sensitive value (where one is sent) appears in neither the response body nor the response headers, and the provider is not called.
-- **AC-8**: For every malformed request in AC-1 to AC-6, the application emits no log records containing any part of the request.
+- **AC-8**: For every malformed request in AC-1 to AC-6, the application's own code emits no log records containing any part of the request body, including its field names. Log lines from the test client (`httpx`), which show the method and URL, do not count.
 - **AC-9**: On a separate test app with a different endpoint and `register_error_handlers` applied, an invalid body, query parameter and path parameter each return 422 with exactly the fixed body.
 - **AC-10**: Valid requests are unchanged: a harmless prompt, an empty prompt and a prompt with an extra field return 200 and call the provider once each; a prompt matching a rule returns 403 with exactly `decision` and `rule_id`.
 - **AC-11**: A body sent as `application/json` that is not valid UTF-8 still returns 400, an unknown path 404 and a wrong method 405, each with the same body as before.
