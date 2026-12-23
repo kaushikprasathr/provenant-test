@@ -16,6 +16,9 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 
+[tool.ruff]
+extend-exclude = ["semgrep"]  # examples of bad code, for testing our security rules
+
 [tool.ruff.lint]
 # F, E, W: likely mistakes. I: import order. B: common bug patterns. UP: outdated syntax.
 # S: unsafe code. BLE: catching every exception. T20: print (could leak a prompt).
@@ -25,6 +28,7 @@ ignore = ["E501"]  # line length is a formatting choice, not a mistake
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]    # pytest uses assert
 "scripts/**" = ["T201"]  # command-line scripts print
+"scripts/security_check.py" = ["S603"]  # runs a fixed command
 
 [tool.mypy]
 files = ["app", "scripts"]  # not tests/: the complaints there were about library types, not mistakes
