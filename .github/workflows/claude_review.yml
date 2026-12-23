@@ -1,5 +1,5 @@
 # Claude review: an AI reviewer that comments on pull requests (advisory, not a required check).
-# Candidate replacement for PR-Agent: runs Claude Code on a Team seat (no API key).
+# Replaced PR-Agent on Dec 23, 2026 (6 of 6 planted problems vs 5 of 6). Runs Claude Code on a Team seat (no API key).
 #
 # Safety, because the job holds the seat token and the repo is public:
 # - strict permissions (--permission-mode default): no edits, no network fetches, and no commands
