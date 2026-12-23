@@ -3,10 +3,12 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from app.errors import register_error_handlers
 from app.provider import ProviderStub
 from app.rules import check_prompt
 
 app = FastAPI()
+register_error_handlers(app)
 provider = ProviderStub()
 
 
