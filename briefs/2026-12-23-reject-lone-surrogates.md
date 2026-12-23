@@ -60,8 +60,12 @@ says a JSON body that is not valid UTF-8 returns 400:
 | Invalid bytes | Result |
 |---|---|
 | Raw surrogate bytes in `prompt`, rest of the body valid | 422 with the fixed body (changed) |
-| Any other invalid bytes, e.g. `FF`, `C0 80`, or a cut-off `ED A0` | 400 with `{"detail": "There was an error parsing the body"}` (unchanged) |
-| Raw surrogate bytes and `FF` in the same body | 400 with that same body (unchanged; parsing fails first) |
+| Any other invalid bytes in a UTF-8 body, e.g. `FF`, `C0 80`, or a cut-off `ED A0` | 400 with `{"detail": "There was an error parsing the body"}` (unchanged) |
+| Raw surrogate bytes and `FF` in the same UTF-8 body | 400 with that same body (unchanged; parsing fails first) |
+
+The JSON parser also detects and reads UTF-16 and UTF-32 bodies. That stays as it is today: they are
+not rejected for their encoding, and only the surrogate check on the parsed `prompt` applies. Do not
+add a UTF-8 check on the body.
 
 **Examples: unchanged, 200 allow**
 
@@ -97,12 +101,12 @@ Unchanged, see `docs/knowledge/architecture.md`. No new library.
 
 ## Acceptance criteria
 - **AC-1**: A prompt with a lone high surrogate, a lone low surrogate or a pair in the wrong order, sent as JSON escapes, returns 422 with exactly `{"error": "invalid_request"}`. This holds at the start, middle and end of the prompt.
-- **AC-2**: A prompt holding raw bytes `ED A0 80`, `ED BF BF` or `ED A0 BD ED B8 80`, in an otherwise valid `application/json` body, returns 422 with exactly the fixed body.
+- **AC-2**: A prompt holding raw bytes `ED A0 80`, `ED BF BF` or `ED A0 BD ED B8 80`, in an otherwise valid `application/json` body, returns 422 with exactly the fixed body. So does a UTF-16 and a UTF-32 `application/json` body whose `prompt` holds a lone surrogate.
 - **AC-3**: A prompt holding an intact AWS key and a lone surrogate, and one holding an AWS key split by a lone surrogate, each return 422 with exactly the fixed body.
 - **AC-4**: For every rejected request in AC-1 to AC-3, the provider is not called, and no text from the prompt appears in the response body or headers.
 - **AC-5**: For every rejected request in AC-1 to AC-3, the application's own code emits no log records containing any part of the prompt. Log lines from the test client (`httpx`) do not count.
-- **AC-6**: An `application/json` body with `FF`, `C0 80` or a cut-off `ED A0` inside `prompt`, or with both `ED A0 80` and `FF`, returns 400 with exactly `{"detail": "There was an error parsing the body"}` and makes no provider call.
-- **AC-7**: Prompts holding an emoji (as an escaped pair and as UTF-8), `\u0000`, `\uffff`, `\ud7ff`, `\ue000` or the literal text `\ud800` return 200 and call the provider once each.
+- **AC-6**: A UTF-8 `application/json` body with `FF`, `C0 80` or a cut-off `ED A0` inside `prompt`, or with both `ED A0 80` and `FF`, returns 400 with exactly `{"detail": "There was an error parsing the body"}` and makes no provider call.
+- **AC-7**: Prompts holding an emoji (as an escaped pair and as UTF-8), `\u0000`, `\uffff`, `\ud7ff`, `\ue000` or the literal text `\ud800` return 200 and call the provider once each. So do a UTF-16 and a UTF-32 `application/json` body whose `prompt` holds harmless text and an emoji.
 - **AC-8**: A harmless prompt with a lone surrogate only in an extra field, as a JSON escape or as raw bytes, returns 200 and calls the provider once.
 - **AC-9**: For generated prompts of any code points, sent as JSON escapes, the response is 422 if the string the JSON parser produces contains a surrogate, and otherwise 200 or 403. It is never 500.
 - **AC-10**: A 1 MB prompt with a lone surrogate as its last character returns 422 in under 2 s.
