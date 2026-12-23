@@ -1,0 +1,57 @@
+# Claude review: an AI reviewer that comments on pull requests (advisory, not a required check).
+# Candidate replacement for PR-Agent: runs Claude Code on a Team seat (no API key).
+name: Claude Review
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  issue_comment:
+    types: [created]      # a trusted person comments "/claude-review" on a PR to run it again
+jobs:
+  claude_review:
+    # Same access rule as PR-Agent: new PRs, or "/claude-review" from the owner, a member or a
+    # collaborator. The repo is public, so other commenters must not be able to use the seat.
+    if: >-
+      github.event.sender.type != 'Bot' && (
+        github.event_name == 'pull_request' || (
+          github.event.issue.pull_request &&
+          startsWith(github.event.comment.body, '/claude-review') &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read        # read-only: the reviewer can never push
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The PR's own code, so the reviewer can read files the diff does not show.
+          ref: ${{ github.event_name == 'issue_comment' && format('refs/pull/{0}/head', github.event.issue.number) || github.event.pull_request.head.sha }}
+          fetch-depth: 1
+      - name: Claude review
+        # Pinned to the v1.0.298 commit.
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}   # comments as github-actions; no Claude GitHub App needed
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+
+            You are reviewing this pull request. Do not change any files and do not commit.
+            Read AGENTS.md first, then the docs it points to, then the PR (gh pr view, gh pr diff).
+            If the PR adds or implements a brief in briefs/, read that brief too.
+
+            Check the PR against every rule in AGENTS.md and, where there is a brief, against
+            each of its acceptance criteria. Look for bugs, security and privacy problems,
+            and tests that do not really test what they claim.
+
+            Post each specific problem as an inline comment on the line it concerns, with a
+            suggested fix. Then post one short summary comment listing the problems by severity
+            (or saying you found none). Report only real problems; no praise, no style nits.
+          claude_args: |
+            --model claude-sonnet-5-6
+            --max-turns 25
+            --allowedTools "Read,Grep,Glob,mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
