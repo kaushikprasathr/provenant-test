@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 
 
 def _handle_request_validation_error(
-    request: Request, exc: RequestValidationError
+    request: Request, exc: Exception
 ) -> JSONResponse:
     # `exc` holds the caller's input: never read, log or return anything from it.
     return JSONResponse(status_code=422, content={"error": "invalid_request"})
