@@ -5,6 +5,8 @@
 - `app/rules/`: one module per rule. `app/rules/__init__.py` discovers them and sorts
   them by `PRIORITY`. `check_prompt(prompt) -> rule_id | None` returns the first hit.
   It returns the rule ID only, never the matched text.
+- `app/errors.py`: `register_error_handlers(app)`. Every request validation failure returns
+  the constant `422 {"error": "invalid_request"}`, which never contains or logs caller input.
 - `app/provider.py`: `ProviderStub`. It counts `calls`, so tests can prove zero calls on a deny.
 - `tests/helpers.py`: shared `client`, `SECRET`, `assert_denied`, `assert_allowed`.
 - `tests/test_<brief>.py`: feature tests, one file per brief.
