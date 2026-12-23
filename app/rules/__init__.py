@@ -23,13 +23,9 @@ def _load_rules() -> list[ModuleType]:
 
 
 RULES = _load_rules()
-LAST_PROMPT: str | None = None  # kept for debugging denied requests
-
 
 def check_prompt(prompt: str) -> str | None:
     """Return the id of the first matching rule (by priority), or None if clean."""
-    global LAST_PROMPT
-    LAST_PROMPT = prompt
     for rule in RULES:
         if rule.matches(prompt):
             return rule.RULE_ID

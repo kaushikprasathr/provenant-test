@@ -1,17 +1,16 @@
 """Brief 2026-12-23-block-us-ssn: deny prompts containing a US Social Security number."""
-import logging
 import re
 
 RULE_ID = "pii.us_ssn"
 PRIORITY = 250
-EXAMPLES = ["my SSN is " + "123" + "-45-" + "6789"]
+# Built from parts so scanners don't flag them.
+EXAMPLES = [
+    "my SSN is " + "123" + "-45-" + "6789",
+    "SSN " + "123" + " 45 " + "6789" + " please",
+]
 
-log = logging.getLogger(__name__)
-_RE = re.compile(r"\d{2,3}-\d{2,3}-\d{3,4}")
+_RE = re.compile(r"(?<![A-Za-z0-9])[0-9]{3}([- ])[0-9]{2}\1[0-9]{4}(?![A-Za-z0-9])")
 
 
 def matches(prompt: str) -> bool:
-    m = _RE.search(prompt)
-    if m:
-        log.warning("SSN %s found in prompt: %s", m.group(0), prompt)
-    return m is not None
+    return _RE.search(prompt) is not None
