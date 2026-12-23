@@ -1,0 +1,47 @@
+# Our own security rules. Each rule needs a bad and a good example in gateway.py.
+# Known limit: the free Semgrep does not follow values into helper functions.
+rules:
+  - id: provider-before-check
+    languages: [python]
+    severity: ERROR
+    message: >-
+      The provider is called without checking the prompt first. Call check_prompt before provider.complete
+      (docs/decisions/0001).
+    patterns:
+      - pattern: $P.complete(...)
+      - pattern-inside: |
+          @$R.$M(...)
+          def $F(...): ...
+      - pattern-not-inside: |
+          <... check_prompt(...) ...>
+          ...
+  - id: caller-input-to-risky-place
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Text from the caller reaches a log, a file path, a URL or an HTML page. Log or return a rule ID or a fixed
+      message instead, and choose paths and URLs from a fixed list.
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern-inside: |
+              @$R.$M(...)
+              def $F(..., $B: $T, ...): ...
+          - pattern: $B
+    pattern-sanitizers:
+      - pattern: check_prompt(...)  # returns a rule ID, never the text
+    pattern-sinks:
+      - pattern: logging.$L(...)
+      - pattern: logging.getLogger(...).$L(...)
+      - patterns:
+          - pattern: $LOG.$L(...)
+          - metavariable-regex:
+              metavariable: $LOG
+              regex: (?i).*log.*
+      - pattern: print(...)
+      - pattern: open(...)
+      - pattern: pathlib.Path(...)
+      - patterns:
+          - pattern: httpx.$H($URL, ...)
+          - focus-metavariable: $URL
+      - pattern: fastapi.responses.HTMLResponse(...)
