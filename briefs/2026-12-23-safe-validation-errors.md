@@ -32,8 +32,9 @@ behave exactly as before.
   JSON body: `{"error": "invalid_request"}`.
 - The body is constant. It contains no field names, positions, messages, error types or input.
 - A malformed request makes zero provider calls.
-- Wrong-type input that cannot be written back as JSON (`NaN`, or a lone Unicode surrogate) gets the
-  same 422. Today it causes a 500, because the default handler fails while echoing it.
+- Input that cannot be written back as JSON gets the same 422: a wrong-type `NaN` or lone Unicode
+  surrogate, or a body that is not valid UTF-8 and is not sent as JSON. Today these cause a 500,
+  because the default handler fails while echoing them.
 
 **Examples: 422 with the fixed body** (`S` stands for a sensitive value)
 
@@ -49,6 +50,7 @@ behave exactly as before.
 | Empty body | 422, no leak, different body |
 | `{"prompt": NaN}` | 500 |
 | `{"prompt": ["S\ud800"]}` (JSON escape for a lone surrogate) | 500 |
+| A body that is not valid UTF-8, sent as `text/plain`, as form data or with no content type | 500 |
 
 **Examples: unchanged**
 
@@ -58,7 +60,7 @@ behave exactly as before.
 | `{"prompt": "hello", "extra": "x"}` | 200, allow; the extra field is still ignored |
 | `{"prompt": ""}` | 200, allow |
 | A prompt matching a rule | 403 with `decision` and `rule_id` |
-| A body that is not valid UTF-8 | 400 with today's body, `{"detail": "There was an error parsing the body"}` |
+| A body that is not valid UTF-8, sent as `application/json` | 400 with today's body, `{"detail": "There was an error parsing the body"}` |
 | Unknown path, wrong method | 404, 405 with today's bodies |
 
 **Files**
@@ -91,12 +93,12 @@ library.
 - **AC-3**: A JSON body that is not an object (string, list) returns 422 with exactly the fixed body.
 - **AC-4**: A JSON body sent as `text/plain`, and a form-encoded body, each return 422 with exactly the fixed body.
 - **AC-5**: Broken JSON and an empty body each return 422 with exactly the fixed body.
-- **AC-6**: `{"prompt": NaN}` and a wrong-type `prompt` containing a lone surrogate each return 422 with exactly the fixed body, not a 500.
+- **AC-6**: `{"prompt": NaN}` and a wrong-type `prompt` containing a lone surrogate each return 422 with exactly the fixed body, not a 500. So does a body that is not valid UTF-8 sent as `text/plain`, as form data (`application/x-www-form-urlencoded`) or with no content type.
 - **AC-7**: For every malformed request in AC-1 to AC-6, the sensitive value (where one is sent) appears in neither the response body nor the response headers, and the provider is not called.
 - **AC-8**: For every malformed request in AC-1 to AC-6, the application emits no log records containing any part of the request.
 - **AC-9**: On a separate test app with a different endpoint and `register_error_handlers` applied, an invalid body, query parameter and path parameter each return 422 with exactly the fixed body.
 - **AC-10**: Valid requests are unchanged: a harmless prompt, an empty prompt and a prompt with an extra field return 200 and call the provider once each; a prompt matching a rule returns 403 with exactly `decision` and `rule_id`.
-- **AC-11**: A body that is not valid UTF-8 still returns 400, an unknown path 404 and a wrong method 405, each with the same body as before.
+- **AC-11**: A body sent as `application/json` that is not valid UTF-8 still returns 400, an unknown path 404 and a wrong method 405, each with the same body as before.
 
 ## Out of scope
 - A rule that blocks US SSNs in well-formed prompts (a separate brief).
