@@ -9,7 +9,7 @@ EXAMPLES = [
     "SSN " + "123" + " 45 " + "6789" + " please",
 ]
 
-_RE = re.compile(r"(?<![A-Za-z0-9])[0-9]{3}([- ])[0-9]{2}\1[0-9]{4}(?![A-Za-z0-9])")
+_RE = re.compile(r"(?<![A-Za-z0-9])\d{3}([- ])\d{2}\1\d{4}(?![A-Za-z0-9])")
 
 
 def matches(prompt: str) -> bool:

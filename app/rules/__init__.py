@@ -24,6 +24,7 @@ def _load_rules() -> list[ModuleType]:
 
 RULES = _load_rules()
 
+
 def check_prompt(prompt: str) -> str | None:
     """Return the id of the first matching rule (by priority), or None if clean."""
     for rule in RULES:
