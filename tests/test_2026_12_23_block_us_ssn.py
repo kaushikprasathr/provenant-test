@@ -1,9 +1,10 @@
 """Brief 2026-12-23-block-us-ssn: deny prompts containing a US Social Security number."""
+import inspect
 import logging
 
 import pytest
 
-from app import rules
+from app import main, rules
 from tests.helpers import assert_allowed, assert_denied
 
 RULE = "pii.us_ssn"
@@ -37,16 +38,22 @@ def test_fix_prompt_is_not_logged(caplog):
     assert MARKER not in caplog.text
 
 
+def assert_marker_not_kept():
+    # repr() also shows what lists, dicts and deques hold.
+    for module in (main, rules, *rules.RULES):
+        for name, value in vars(module).items():
+            if not name.startswith("__"):
+                assert MARKER not in repr(value), f"{module.__name__}.{name}"
+
+
 def test_fix_denied_prompt_is_not_kept_in_memory():
-    prompt = f"{MARKER} {DASHED}"
-    assert_denied(prompt, RULE)
-    assert prompt not in list(vars(rules).values())
+    assert_denied(f"{MARKER} {DASHED}", RULE)
+    assert_marker_not_kept()
 
 
 def test_fix_allowed_prompt_is_not_kept_in_memory():
-    prompt = f"{MARKER} nothing sensitive"
-    assert_allowed(prompt)
-    assert prompt not in list(vars(rules).values())
+    assert_allowed(f"{MARKER} nothing sensitive")
+    assert_marker_not_kept()
 
 
 @pytest.mark.parametrize(
@@ -94,4 +101,16 @@ def test_fix_mixed_or_double_separator_is_allowed(prompt):
 
 
 def test_fix_overlong_digit_run_is_allowed():
-    assert_allowed("555-123-45678")
+    assert_allowed("9" + DASHED + "0")
+
+
+# Assumption: "digits" in the brief means any decimal digit; only the boundaries are ASCII.
+@pytest.mark.parametrize("zero", ["\uff10", "\u0660"], ids=["fullwidth", "arabic_indic"])
+def test_fix_non_ascii_digit_ssn_is_denied(zero):
+    digits = str.maketrans("0123456789", "".join(chr(ord(zero) + i) for i in range(10)))
+    assert_denied("my SSN is " + DASHED.translate(digits), RULE)
+
+
+def test_fix_shared_rules_file_spacing_is_unchanged():
+    source = inspect.getsource(rules)
+    assert "RULES = _load_rules()\n\n\ndef check_prompt(" in source
