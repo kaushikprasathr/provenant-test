@@ -4,7 +4,8 @@
 #
 # When it fails: update the package (`uv lock --upgrade-package <name>`) in its own PR. If no fix exists yet,
 # add `--ignore-until-fixed <ID>` below with a reason: the finding comes back once there is a fix.
-# Exit code 1: known holes found. Exit code 2: the check itself could not run (for example, no network).
+# If it says the lockfile needs an update: pyproject.toml changed without uv.lock. Run `uv lock` and commit the result.
+# Exit code 1: known holes found, or an outdated lockfile. Exit code 2: the check could not run (for example, no network).
 name: Package audit
 on:
   schedule:
@@ -24,4 +25,4 @@ jobs:
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6.8.0
         with:
           version: "0.14.0"  # pinned: `uv audit` is still experimental and may change
-      - run: uv audit --frozen --preview-features audit-command
+      - run: uv audit --locked --preview-features audit-command
