@@ -54,4 +54,5 @@ feature in its own files:
   wrong, say why in your reply.
 - API check: `tests/tooling/test_api_check.py` runs with the normal tests. It sends generated requests to every endpoint
   and compares the replies with the API description. Describe every status code an endpoint can return with
-  `responses=`. Don't change this test or leave an endpoint out of the description to make it pass.
+  `response_model=` and `responses=`, each with a model from `app/replies.py`. Don't change this test, add Schemathesis
+  settings or leave an endpoint out of the description to make it pass.

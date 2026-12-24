@@ -8,9 +8,10 @@ from pydantic import AfterValidator, BaseModel
 
 from app.errors import register_error_handlers
 from app.provider import ProviderStub
+from app.replies import COMMON, Allowed, Denied
 from app.rules import check_prompt
 
-app = FastAPI(responses={400: {"description": "The request body could not be read"}})
+app = FastAPI(responses=COMMON)
 register_error_handlers(app)
 provider = ProviderStub()
 
@@ -29,7 +30,11 @@ class PromptIn(BaseModel):
     prompt: Annotated[str, AfterValidator(_reject_surrogates)]
 
 
-@app.post("/prompt", responses={403: {"description": "Denied: a rule matched the prompt"}})
+@app.post(
+    "/prompt",
+    response_model=Allowed,
+    responses={403: {"model": Denied, "description": "Denied: a rule matched the prompt"}},
+)
 def send_prompt(body: PromptIn):
     rule_id = check_prompt(body.prompt)
     if rule_id:

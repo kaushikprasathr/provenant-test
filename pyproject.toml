@@ -30,6 +30,7 @@ ignore = ["E501"]  # line length is a formatting choice, not a mistake
 "tests/**" = ["S101"]    # pytest uses assert
 "scripts/**" = ["T201"]  # command-line scripts print
 "scripts/security_check.py" = ["S603"]  # runs a fixed command
+"tests/tooling/test_api_check.py" = ["S603"]  # runs a fixed command
 
 [tool.mypy]
 files = ["app", "scripts"]  # not tests/: the complaints there were about library types, not mistakes
