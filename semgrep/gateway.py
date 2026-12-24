@@ -5,10 +5,12 @@
 import asyncio
 import logging
 import os
+from functools import partial
 from pathlib import Path
 
+import anyio
 import httpx
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, BackgroundTasks, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
@@ -361,3 +363,59 @@ def asks_in_the_route(body: In):
         return "denied"
     # ok: provider-outside-route
     return provider.complete(body.text)
+
+
+async def ask_provider_with_anyio(text: str):
+    # ruleid: provider-outside-route
+    return await anyio.to_thread.run_sync(provider.complete, text)
+
+
+async def ask_provider_in_executor(text: str):
+    # ruleid: provider-outside-route
+    return await asyncio.get_running_loop().run_in_executor(None, provider.complete, text)
+
+
+def ask_provider_later(tasks: BackgroundTasks, text: str):
+    # ruleid: provider-outside-route
+    tasks.add_task(provider.complete, text)
+
+
+def ask_provider_by_another_name(text: str):
+    # ruleid: provider-outside-route
+    send = provider.complete
+    return send(text)
+
+
+@router.post("/z")
+def partial_in_the_route(body: In):
+    # ruleid: provider-passed-around
+    return partial(provider.complete, body.text)()
+
+
+@router.post("/z")
+def later_in_the_route(body: In, tasks: BackgroundTasks):
+    # ruleid: provider-passed-around
+    tasks.add_task(provider.complete, body.text)
+
+
+@router.post("/z")
+def another_name_in_the_route(body: In):
+    # ruleid: provider-passed-around
+    send = provider.complete
+    return send(body.text)
+
+
+@router.post("/z")
+async def checked_then_in_thread(body: In):
+    if check_prompt(body.text):
+        return "denied"
+    # ok: provider-passed-around, provider-outside-route, provider-before-check
+    return await run_in_threadpool(provider.complete, body.text)
+
+
+@router.post("/z")
+async def checked_then_to_thread(body: In):
+    if check_prompt(body.text):
+        return "denied"
+    # ok: provider-passed-around, provider-outside-route, provider-before-check
+    return await asyncio.to_thread(provider.complete, body.text)

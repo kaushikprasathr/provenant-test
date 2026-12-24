@@ -191,6 +191,7 @@ rules:
               def $F(...): ...
           - pattern: return $X
           - focus-metavariable: $X
+  # The next two rules flag any mention of provider.complete, not a list of ways to call it.
   - id: provider-outside-route
     languages: [python]
     severity: ERROR
@@ -198,10 +199,21 @@ rules:
       Call the provider only in the route handler, right after check_prompt, so the check is easy to see
       (docs/decisions/0001).
     patterns:
-      - pattern-either:
-          - pattern: $P.complete(...)
-          - pattern: run_in_threadpool($P.complete, ...)
-          - pattern: asyncio.to_thread($P.complete, ...)
+      - pattern: $P.complete
       - pattern-not-inside: |
           @$R.$M(...)
           def $F(...): ...
+  - id: provider-passed-around
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Call provider.complete directly, or with run_in_threadpool or asyncio.to_thread. The other rules can't see
+      whether the prompt was checked when it is called any other way (docs/decisions/0001).
+    patterns:
+      - pattern: $P.complete
+      - pattern-inside: |
+          @$R.$M(...)
+          def $F(...): ...
+      - pattern-not-inside: $P.complete(...)
+      - pattern-not-inside: run_in_threadpool($P.complete, ...)
+      - pattern-not-inside: asyncio.to_thread($P.complete, ...)
