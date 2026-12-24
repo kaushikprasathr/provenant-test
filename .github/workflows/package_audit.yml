@@ -1,0 +1,27 @@
+# Checks every locked package, development ones included, against public lists of known security holes.
+# Daily, because a new hole can appear without any change here; and on PRs that change the packages.
+# It is separate from ci.yml and from the factory's checks, so a new hole never blocks unrelated work.
+#
+# When it fails: update the package (`uv lock --upgrade-package <name>`) in its own PR. If no fix exists yet,
+# add `--ignore-until-fixed <ID>` below with a reason: the finding comes back once there is a fix.
+# Exit code 1: known holes found. Exit code 2: the check itself could not run (for example, no network).
+name: Package audit
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  pull_request:
+    paths: [uv.lock, pyproject.toml, .github/workflows/package_audit.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6.8.0
+        with:
+          version: "0.14.0"  # pinned: `uv audit` is still experimental and may change
+      - run: uv audit --frozen --preview-features audit-command

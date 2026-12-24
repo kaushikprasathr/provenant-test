@@ -53,7 +53,7 @@ jobs:
           fi
       - name: Install the sandbox Claude needs for secret scrubbing
         run: sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap socat
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           # The PR's own code, so the reviewer can read files the diff does not show.
           # (Fork PRs were refused above, so this is always a branch of this repo.)
