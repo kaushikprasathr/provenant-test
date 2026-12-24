@@ -10,7 +10,7 @@ from app.errors import register_error_handlers
 from app.provider import ProviderStub
 from app.rules import check_prompt
 
-app = FastAPI()
+app = FastAPI(responses={400: {"description": "The request body could not be read"}})
 register_error_handlers(app)
 provider = ProviderStub()
 
@@ -29,7 +29,7 @@ class PromptIn(BaseModel):
     prompt: Annotated[str, AfterValidator(_reject_surrogates)]
 
 
-@app.post("/prompt")
+@app.post("/prompt", responses={403: {"description": "Denied: a rule matched the prompt"}})
 def send_prompt(body: PromptIn):
     rule_id = check_prompt(body.prompt)
     if rule_id:
