@@ -5,10 +5,12 @@
 import asyncio
 import logging
 import os
+from functools import partial
 from pathlib import Path
 
+import anyio
 import httpx
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, BackgroundTasks, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
@@ -323,3 +325,127 @@ def html_by_decorator(q: str):
 def fixed_html_by_decorator(q: str):
     # ok: caller-input-to-risky-place
     return "<p>hello</p>"
+
+
+def write_to_log(text: str):
+    # ruleid: caller-input-to-risky-place
+    logger.warning(text)
+
+
+@router.post("/z")
+def logs_through_a_helper(body: In):
+    write_to_log(body.text)
+
+
+def write_rule_id(rule_id: str):
+    # ok: caller-input-to-risky-place
+    logger.warning(rule_id)
+
+
+@router.post("/z")
+def logs_the_rule_id_through_a_helper(body: In):
+    write_rule_id(check_prompt(body.text))
+
+
+def ask_provider(text: str):
+    # ruleid: provider-outside-route
+    return provider.complete(text)
+
+
+async def ask_provider_in_thread(text: str):
+    # ruleid: provider-outside-route
+    return await run_in_threadpool(provider.complete, text)
+
+
+@router.post("/z")
+def asks_in_the_route(body: In):
+    if check_prompt(body.text):
+        return "denied"
+    # ok: provider-outside-route
+    return provider.complete(body.text)
+
+
+async def ask_provider_with_anyio(text: str):
+    # ruleid: provider-outside-route
+    return await anyio.to_thread.run_sync(provider.complete, text)
+
+
+async def ask_provider_in_executor(text: str):
+    # ruleid: provider-outside-route
+    return await asyncio.get_running_loop().run_in_executor(None, provider.complete, text)
+
+
+def ask_provider_later(tasks: BackgroundTasks, text: str):
+    # ruleid: provider-outside-route
+    tasks.add_task(provider.complete, text)
+
+
+def ask_provider_by_another_name(text: str):
+    # ruleid: provider-outside-route
+    send = provider.complete
+    return send(text)
+
+
+@router.post("/z")
+def partial_in_the_route(body: In):
+    # ruleid: provider-passed-around
+    return partial(provider.complete, body.text)()
+
+
+@router.post("/z")
+def later_in_the_route(body: In, tasks: BackgroundTasks):
+    # ruleid: provider-passed-around
+    tasks.add_task(provider.complete, body.text)
+
+
+@router.post("/z")
+def another_name_in_the_route(body: In):
+    # ruleid: provider-passed-around
+    send = provider.complete
+    return send(body.text)
+
+
+@router.post("/z")
+async def checked_then_in_thread(body: In):
+    if check_prompt(body.text):
+        return "denied"
+    # ok: provider-passed-around, provider-outside-route, provider-before-check
+    return await run_in_threadpool(provider.complete, body.text)
+
+
+@router.post("/z")
+async def checked_then_to_thread(body: In):
+    if check_prompt(body.text):
+        return "denied"
+    # ok: provider-passed-around, provider-outside-route, provider-before-check
+    return await asyncio.to_thread(provider.complete, body.text)
+
+
+@router.post("/z")
+def unchecked_by_keyword(body: In):
+    # ruleid: provider-passed-around
+    return provider.complete(prompt=body.text)
+
+
+@router.post("/z")
+async def unchecked_by_keyword_in_thread(body: In):
+    # ruleid: provider-passed-around
+    return await run_in_threadpool(provider.complete, prompt=body.text)
+
+
+@router.post("/z")
+async def unchecked_by_keyword_to_thread(body: In):
+    # ruleid: provider-passed-around
+    return await asyncio.to_thread(provider.complete, prompt=body.text)
+
+
+@router.post("/z")
+def unchecked_by_dict(body: In):
+    # ruleid: provider-before-check
+    return provider.complete(**{"prompt": body.text})
+
+
+@router.post("/z")
+def unchecked_by_list(body: In):
+    # ruleid: provider-before-check
+    return provider.complete(*[body.text])

@@ -29,7 +29,7 @@ ignore = ["E501"]  # line length is a formatting choice, not a mistake
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]    # pytest uses assert
 "scripts/**" = ["T201"]  # command-line scripts print
-"scripts/security_check.py" = ["S603"]  # runs a fixed command
+"scripts/security_check.py" = ["S603", "S310"]  # runs fixed commands, downloads from a fixed address
 "tests/tooling/test_api_check.py" = ["S603"]  # runs a fixed command
 
 [tool.mypy]
