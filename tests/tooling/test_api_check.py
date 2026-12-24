@@ -32,6 +32,8 @@ def test_every_endpoint_keeps_its_promises(tmp_path):
 @pytest.mark.parametrize("rule", RULES, ids=lambda rule: rule.RULE_ID)
 def test_a_denied_prompt_gets_the_described_reply(rule):
     # Generated text almost never matches a rule, so the deny reply needs real examples.
-    operation = schemathesis.openapi.from_asgi("/openapi.json", app)["/prompt"]["POST"]
+    # Default settings, for the same reason as above.
+    schema = schemathesis.openapi.from_asgi("/openapi.json", app, config=schemathesis.Config())
+    operation = schema["/prompt"]["POST"]
     response = operation.Case(body={"prompt": rule.EXAMPLES[0]}).call_and_validate()
     assert response.status_code == 403
