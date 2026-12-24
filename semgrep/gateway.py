@@ -323,3 +323,41 @@ def html_by_decorator(q: str):
 def fixed_html_by_decorator(q: str):
     # ok: caller-input-to-risky-place
     return "<p>hello</p>"
+
+
+def write_to_log(text: str):
+    # ruleid: caller-input-to-risky-place
+    logger.warning(text)
+
+
+@router.post("/z")
+def logs_through_a_helper(body: In):
+    write_to_log(body.text)
+
+
+def write_rule_id(rule_id: str):
+    # ok: caller-input-to-risky-place
+    logger.warning(rule_id)
+
+
+@router.post("/z")
+def logs_the_rule_id_through_a_helper(body: In):
+    write_rule_id(check_prompt(body.text))
+
+
+def ask_provider(text: str):
+    # ruleid: provider-outside-route
+    return provider.complete(text)
+
+
+async def ask_provider_in_thread(text: str):
+    # ruleid: provider-outside-route
+    return await run_in_threadpool(provider.complete, text)
+
+
+@router.post("/z")
+def asks_in_the_route(body: In):
+    if check_prompt(body.text):
+        return "denied"
+    # ok: provider-outside-route
+    return provider.complete(body.text)

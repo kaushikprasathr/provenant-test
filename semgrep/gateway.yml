@@ -1,5 +1,6 @@
-# Our own security rules. Each rule needs a bad and a good example in gateway.py.
-# Known limit: the free Semgrep does not follow values into helper functions.
+# Our own security rules, in Semgrep's format. Opengrep runs them (scripts/security_check.py), because it follows
+# values into helper functions and other files. Each rule needs a bad and a good example in gateway.py; examples
+# that need two files are in cross_file/.
 rules:
   - id: provider-before-check
     languages: [python]
@@ -136,6 +137,8 @@ rules:
       Text from the caller reaches a log, a file path, a URL or an HTML page. Log or return a rule ID or a fixed
       message instead, and choose paths and URLs from a fixed list.
     mode: taint
+    options:
+      interfile: true  # follow the text into other files too
     pattern-sources:
       - patterns:
           - pattern-either:
@@ -188,3 +191,17 @@ rules:
               def $F(...): ...
           - pattern: return $X
           - focus-metavariable: $X
+  - id: provider-outside-route
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Call the provider only in the route handler, right after check_prompt, so the check is easy to see
+      (docs/decisions/0001).
+    patterns:
+      - pattern-either:
+          - pattern: $P.complete(...)
+          - pattern: run_in_threadpool($P.complete, ...)
+          - pattern: asyncio.to_thread($P.complete, ...)
+      - pattern-not-inside: |
+          @$R.$M(...)
+          def $F(...): ...
