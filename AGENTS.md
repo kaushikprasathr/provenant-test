@@ -52,3 +52,7 @@ feature in its own files:
   public Python rules and our own rules in `semgrep/`. Fix what it finds in the code. Never use `# nosemgrep`
   or `.semgrepignore`, and don't change `semgrep/` or the script, unless the brief asks for it. If a finding is
   wrong, say why in your reply.
+- API check: `tests/tooling/test_api_check.py` runs with the normal tests. It sends generated requests to every endpoint
+  and compares the replies with the API description. Describe every status code an endpoint can return with
+  `response_model=` and `responses=`, each with a model from `app/replies.py`. Don't change this test, add Schemathesis
+  settings or leave an endpoint out of the description to make it pass.

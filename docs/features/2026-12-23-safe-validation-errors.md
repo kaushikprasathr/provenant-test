@@ -21,7 +21,7 @@ requests. Extra fields are still ignored.
 ## Assumptions and limits
 - A-1: no current caller depends on the details in FastAPI's default 422 body.
 - A-2 (accepted trade-off): callers get no hint about what was wrong.
-- A-3 (accepted limitation): `/docs` and `/openapi.json` still show FastAPI's default 422 format.
+- A-3 (resolved on 2026-12-24): `/docs` and `/openapi.json` now show our own 422 format (`app/replies.py`).
 - A-4: no decision record; this applies the `AGENTS.md` rule on never logging or returning
   raw secrets or personal data.
 - A-5: the small edits to `app/main.py` and `docs/knowledge/architecture.md` are allowed.
