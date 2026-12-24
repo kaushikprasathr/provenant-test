@@ -419,3 +419,33 @@ async def checked_then_to_thread(body: In):
         return "denied"
     # ok: provider-passed-around, provider-outside-route, provider-before-check
     return await asyncio.to_thread(provider.complete, body.text)
+
+
+@router.post("/z")
+def unchecked_by_keyword(body: In):
+    # ruleid: provider-passed-around
+    return provider.complete(prompt=body.text)
+
+
+@router.post("/z")
+async def unchecked_by_keyword_in_thread(body: In):
+    # ruleid: provider-passed-around
+    return await run_in_threadpool(provider.complete, prompt=body.text)
+
+
+@router.post("/z")
+async def unchecked_by_keyword_to_thread(body: In):
+    # ruleid: provider-passed-around
+    return await asyncio.to_thread(provider.complete, prompt=body.text)
+
+
+@router.post("/z")
+def unchecked_by_dict(body: In):
+    # ruleid: provider-before-check
+    return provider.complete(**{"prompt": body.text})
+
+
+@router.post("/z")
+def unchecked_by_list(body: In):
+    # ruleid: provider-before-check
+    return provider.complete(*[body.text])

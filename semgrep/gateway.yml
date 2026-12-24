@@ -207,13 +207,14 @@ rules:
     languages: [python]
     severity: ERROR
     message: >-
-      Call provider.complete directly, or with run_in_threadpool or asyncio.to_thread. The other rules can't see
-      whether the prompt was checked when it is called any other way (docs/decisions/0001).
+      Call provider.complete directly, or with run_in_threadpool or asyncio.to_thread, and pass the prompt first,
+      without its name: complete(text), not complete(prompt=text). The other rules can't see whether the
+      prompt was checked when it is called any other way (docs/decisions/0001).
     patterns:
       - pattern: $P.complete
       - pattern-inside: |
           @$R.$M(...)
           def $F(...): ...
-      - pattern-not-inside: $P.complete(...)
-      - pattern-not-inside: run_in_threadpool($P.complete, ...)
-      - pattern-not-inside: asyncio.to_thread($P.complete, ...)
+      - pattern-not-inside: $P.complete($TEXT, ...)
+      - pattern-not-inside: run_in_threadpool($P.complete, $TEXT, ...)
+      - pattern-not-inside: asyncio.to_thread($P.complete, $TEXT, ...)
